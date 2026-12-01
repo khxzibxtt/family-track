@@ -559,48 +559,6 @@
     }, 1000);
   });
 
-  // Simulation & Sample Data
-  const simBtn = document.getElementById('btn-sim-live');
-  simBtn.addEventListener('click', () => {
-    if (state.simTimer) {
-      clearInterval(state.simTimer);
-      state.simTimer = null;
-      simBtn.textContent = 'Simulate Live S26';
-      return;
-    }
-    simBtn.textContent = 'Stop Simulation';
-    state.simTimer = setInterval(() => {
-      if (!state.ws || state.ws.readyState !== 1) return;
-      state.simStep += 1;
-      const angle = state.simStep * 0.04;
-      state.ws.send(JSON.stringify({
-        type: 'ping_location',
-        familyCode: state.familyCode,
-        memberId: 's26',
-        name: 'My S26',
-        role: 'child',
-        lat: 23.5905 + Math.sin(angle) * 0.008,
-        lng: 58.3829 + Math.cos(angle) * 0.012,
-        speed: 13.8,
-        battery: 88,
-        address: 'Sultan Qaboos St',
-        recordedAt: new Date().toISOString(),
-      }));
-    }, 1000);
-  });
-
-  document.getElementById('btn-seed-sample').addEventListener('click', async () => {
-    await fetch('/api/sample/seed', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
-    loadAvailableDates(historyMemberSelect.value);
-    loadHistory(historyMemberSelect.value, state.selectedDate);
-  });
-
-  document.getElementById('btn-clear-sample').addEventListener('click', async () => {
-    await fetch('/api/sample/clear', { method: 'POST' });
-    loadAvailableDates(historyMemberSelect.value);
-    loadHistory(historyMemberSelect.value, state.selectedDate);
-  });
-
   async function boot() {
     const cfg = await fetch('/api/config').then((r) => r.json());
     state.today = cfg.today;

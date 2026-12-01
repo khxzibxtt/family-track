@@ -185,10 +185,8 @@ wss.on('connection', (ws) => {
   });
 });
 
-// Seed initial sample day on very first run so the map & diagram are immediately rich
-if (!hasAnyLocations()) {
-  seedSampleDay(toDateKey());
-}
+// Ensure no fake/sample data is present; only real-time GPS pings are stored
+clearSampleData();
 
 server.listen(PORT, HOST, () => {
   console.log(`FamilyTrack server running at http://localhost:${PORT}`);

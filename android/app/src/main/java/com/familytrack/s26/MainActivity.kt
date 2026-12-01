@@ -34,7 +34,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var tvStatus: TextView
     private lateinit var webView: WebView
 
-    private val defaultUrl = "https://03ef593b3736e9ec-85-154-7-242.serveousercontent.com"
+    private val defaultUrl = "https://family-track.onrender.com"
 
     private val permLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
@@ -64,7 +64,17 @@ class MainActivity : AppCompatActivity() {
 
         val prefs = getSharedPreferences(LocationTrackingService.PREFS_NAME, Context.MODE_PRIVATE)
         val rawSavedUrl = prefs.getString(LocationTrackingService.KEY_SERVER_URL, defaultUrl) ?: defaultUrl
-        val savedUrl = if (rawSavedUrl.contains("loca.lt") || rawSavedUrl.contains("lhr.life")) defaultUrl else rawSavedUrl
+        val savedUrl = if (
+            rawSavedUrl.contains("loca.lt") ||
+            rawSavedUrl.contains("lhr.life") ||
+            rawSavedUrl.contains("serveo") ||
+            rawSavedUrl.contains("127.0.0.1")
+        ) {
+            prefs.edit().putString(LocationTrackingService.KEY_SERVER_URL, defaultUrl).apply()
+            defaultUrl
+        } else {
+            rawSavedUrl
+        }
         val savedCode = prefs.getString(LocationTrackingService.KEY_FAMILY_CODE, "S26FAMILY") ?: "S26FAMILY"
 
         etServerUrl.setText(savedUrl)

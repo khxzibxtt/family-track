@@ -101,7 +101,7 @@ class LocationTrackingService : Service() {
     private fun prefs() = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
     private fun connectWebSocket() {
-        val baseUrl = (prefs().getString(KEY_SERVER_URL, "http://127.0.0.1:3000") ?: "").trimEnd('/')
+        val baseUrl = (prefs().getString(KEY_SERVER_URL, "https://family-track.onrender.com") ?: "").trimEnd('/')
         if (baseUrl.isEmpty()) return
 
         val wsUrl = baseUrl
@@ -176,7 +176,7 @@ class LocationTrackingService : Service() {
         if (wsConnected && webSocket != null) {
             webSocket?.send(payload.toString())
         } else {
-            val baseUrl = (p.getString(KEY_SERVER_URL, "http://127.0.0.1:3000") ?: "").trimEnd('/')
+            val baseUrl = (p.getString(KEY_SERVER_URL, "https://family-track.onrender.com") ?: "").trimEnd('/')
             if (baseUrl.isNotEmpty()) {
                 val body = payload.toString().toRequestBody("application/json".toMediaType())
                 val req = Request.Builder()
