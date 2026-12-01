@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: family-track
+    runtime: node
+    plan: free
+    buildCommand: npm --prefix server install
+    startCommand: node server/server.js
+    envVars:
+      - key: NODE_VERSION
+        value: 22.14.0
+      - key: FAMILY_CODE
+        value: S26FAMILY

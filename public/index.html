@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FamilyTrack · Live Trail &amp; Time Dashboard</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="dash-header">
+    <div class="header-inner">
+      <div class="brand-row">
+        <span class="live-dot"></span>
+        <span id="brand-title">My S26 Dashboard</span>
+      </div>
+      <div class="header-controls">
+        <select id="history-member-select" class="select-input">
+          <option value="s26">My S26</option>
+          <option value="dad">Dad</option>
+        </select>
+        <input id="history-date-input" type="date" class="date-input" />
+      </div>
+    </div>
+  </header>
+
+  <main class="dash-container">
+    <!-- 1. Date Quick Chips -->
+    <div id="date-chips" class="date-bar"></div>
+
+    <!-- 2. Interactive Trail Map Card -->
+    <section class="card map-card">
+      <div class="map-toolbar">
+        <button id="btn-map-style" class="map-pill-btn">Satellite</button>
+        <button id="btn-fit-trail" class="map-pill-btn">Fit Trail</button>
+        <button id="btn-expand-map" class="map-pill-btn">Expand</button>
+      </div>
+      <div id="map" class="map-box"></div>
+    </section>
+
+    <!-- 3. Trail Replay Bar -->
+    <div id="replay-box" class="replay-box" style="display:none;">
+      <div class="replay-row">
+        <button id="btn-replay-toggle" class="play-btn" title="Play route replay"></button>
+        <input id="replay-slider" type="range" min="0" max="100" value="0" class="replay-slider" />
+        <button id="btn-replay-speed" class="speed-btn">2x</button>
+      </div>
+      <div class="replay-caption">
+        <span id="replay-time-lbl">--:--</span>
+        <span id="replay-place-lbl">Trail Replay</span>
+        <span id="replay-speed-lbl">0 km/h</span>
+      </div>
+    </div>
+
+    <!-- 4. Live Status & Share -->
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <div class="card-title">Live Right Now</div>
+          <div class="card-sub">Updates every second</div>
+        </div>
+      </div>
+      <div id="members-list" class="members-grid"></div>
+      <div id="dad-share-card" class="replay-box" style="margin-top:12px;">
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+          <div>
+            <div style="font-size:14px; font-weight:700;">Share Dad's Location</div>
+            <div class="hint-text">Let your S26 see where Dad is right now.</div>
+          </div>
+          <button id="btn-browser-share" class="btn-primary">Start</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. Daily Summary KPIs -->
+    <section class="summary-grid">
+      <div class="stat-box">
+        <div id="stat-dist" class="stat-val">0 km</div>
+        <div class="stat-lbl">Distance</div>
+      </div>
+      <div class="stat-box">
+        <div id="stat-moving" class="stat-val">0m</div>
+        <div class="stat-lbl">Moving</div>
+      </div>
+      <div class="stat-box">
+        <div id="stat-stopped" class="stat-val">0m</div>
+        <div class="stat-lbl">At Places</div>
+      </div>
+      <div class="stat-box">
+        <div id="stat-speed" class="stat-val">0</div>
+        <div class="stat-lbl">Top km/h</div>
+      </div>
+    </section>
+
+    <!-- 6. Two-Column Dashboard: Time Spent + Journey Diagram -->
+    <div class="two-col">
+      <section class="card">
+        <div class="card-head">
+          <div>
+            <div class="card-title">Time Spent</div>
+            <div class="card-sub">Where you stayed &amp; how long</div>
+          </div>
+        </div>
+        <div id="breakdown-list" class="breakdown-list"></div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <div>
+            <div class="card-title">Journey Diagram</div>
+            <div class="card-sub">Tap any stop or trip to view on map</div>
+          </div>
+        </div>
+        <div id="diagram-container" class="diagram-list"></div>
+      </section>
+    </div>
+
+    <!-- 7. Sample / Test Controls -->
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <div class="card-title">Tools &amp; Test Data</div>
+          <div class="card-sub">Preview sample trails or clear test data</div>
+        </div>
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button id="btn-sim-live" class="btn-primary">Simulate Live S26</button>
+        <button id="btn-seed-sample" class="btn-secondary">Load Sample Day</button>
+        <button id="btn-clear-sample" class="btn-secondary">Clear Sample</button>
+      </div>
+    </section>
+  </main>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script src="/icons.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>

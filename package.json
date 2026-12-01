@@ -1,0 +1,12 @@
+{
+  "name": "family-track",
+  "version": "1.0.0",
+  "description": "Real-time 1-second family location tracker & journey diagram dashboard",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "postinstall": "npm --prefix server install",
+    "start": "node server/server.js"
+  }
+}
