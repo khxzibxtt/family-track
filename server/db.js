@@ -137,7 +137,11 @@ function recordLocation(payload) {
 }
 
 function getMembers() {
-  return db.prepare(`SELECT * FROM members ORDER BY CASE role WHEN 'child' THEN 0 ELSE 1 END, name ASC`).all();
+  return db.prepare(`
+    SELECT * FROM members
+    WHERE last_lat IS NOT NULL AND last_lng IS NOT NULL
+    ORDER BY CASE role WHEN 'child' THEN 0 ELSE 1 END, name ASC
+  `).all();
 }
 
 function getMemberById(id) {
@@ -148,7 +152,7 @@ function getLocationsByMemberAndDate(memberId, dateKey) {
   return db.prepare(`
     SELECT id, member_id, lat, lng, speed, bearing, accuracy, battery, is_charging, address, recorded_at, date_key, is_sample
     FROM locations
-    WHERE member_id = ? AND date_key = ?
+    WHERE member_id = ? AND date_key = ? AND is_sample = 0
     ORDER BY recorded_at ASC, id ASC
   `).all(memberId, dateKey);
 }
@@ -157,7 +161,7 @@ function getAvailableDates(memberId) {
   return db.prepare(`
     SELECT date_key, COUNT(*) AS point_count
     FROM locations
-    WHERE member_id = ?
+    WHERE member_id = ? AND is_sample = 0
     GROUP BY date_key
     ORDER BY date_key DESC
     LIMIT 60
@@ -186,6 +190,13 @@ function setCachedGeocode(lat, lng, address) {
 
 function clearSampleData() {
   db.prepare(`DELETE FROM locations WHERE is_sample = 1`).run();
+  // Reset any member whose only locations were sample data
+  db.prepare(`
+    UPDATE members
+    SET last_lat = NULL, last_lng = NULL, last_speed = 0, last_bearing = 0,
+        last_accuracy = 0, last_battery = -1, is_charging = 0, last_address = '', last_seen_at = NULL
+    WHERE id NOT IN (SELECT DISTINCT member_id FROM locations WHERE is_sample = 0)
+  `).run();
 }
 
 function hasAnyLocations() {

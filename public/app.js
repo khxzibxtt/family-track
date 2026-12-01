@@ -130,7 +130,7 @@
     state.map = L.map('map', {
       zoomControl: true,
       attributionControl: true,
-    }).setView([23.5880, 58.3829], 13);
+    }).setView([17.0151, 54.0924], 12);
 
     state.tileLayer = L.tileLayer(STREET_URL, {
       maxZoom: 19,
