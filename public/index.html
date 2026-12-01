@@ -115,6 +115,30 @@
       </section>
     </div>
 
+    <!-- 7. Custom Saved Places (Only in S26 view) -->
+    <section id="saved-places-card" class="card" style="display:none;">
+      <div class="card-head">
+        <div>
+          <div class="card-title">Saved Places</div>
+          <div class="card-sub">Tag Home, Garage, Tuition, Bus Stops so Dad sees real names</div>
+        </div>
+      </div>
+      <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px;">
+        <button class="date-chip place-preset" data-name="Home">Home</button>
+        <button class="date-chip place-preset" data-name="Garage">Garage</button>
+        <button class="date-chip place-preset" data-name="Tuition">Tuition</button>
+        <button class="date-chip place-preset" data-name="Bus Stop">Bus Stop</button>
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
+        <input id="input-place-name" type="text" class="text-input" style="flex:1; min-width:140px;" placeholder="Place name (e.g. Bus Stop 2)" />
+        <button id="btn-save-here" class="btn-primary">Save Here</button>
+        <button id="btn-pick-map" class="btn-secondary">Pick on Map</button>
+      </div>
+      <div id="pick-hint" class="hint-text" style="display:none; color:#2563EB; font-weight:700; margin-bottom:8px;">
+        Tap anywhere on the map above to place this point.
+      </div>
+      <div id="saved-places-list" style="display:flex; flex-direction:column; gap:8px;"></div>
+    </section>
   </main>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>

@@ -16,6 +16,10 @@ const {
   setCachedGeocode,
   clearSampleData,
   hasAnyLocations,
+  getSavedPlaces,
+  addSavedPlace,
+  deleteSavedPlace,
+  matchSavedPlace,
 } = require('./db');
 const { analyzeDay } = require('./tripAnalyzer');
 const { seedSampleDay } = require('./seedSample');
@@ -45,6 +49,9 @@ function broadcastLive(member) {
 let lastGeocodeAt = 0;
 
 async function resolveAddress(lat, lng, providedAddress) {
+  const matched = matchSavedPlace(lat, lng);
+  if (matched) return matched.name;
+
   if (providedAddress && providedAddress.trim().length > 0) {
     return providedAddress.trim();
   }
@@ -137,12 +144,31 @@ app.get('/api/history/:memberId', (req, res) => {
   const dateKey = req.query.date || toDateKey();
   const member = getMemberById(memberId);
   const points = getLocationsByMemberAndDate(memberId, dateKey);
-  const analysis = analyzeDay(points);
+  const analysis = analyzeDay(points, getSavedPlaces());
   res.json({
     member,
     dateKey,
     ...analysis,
   });
+});
+
+// Custom Saved Places (Home, Garage, Tuition, BusStop, etc.)
+app.get('/api/places', (req, res) => {
+  res.json({ places: getSavedPlaces() });
+});
+
+app.post('/api/places', (req, res) => {
+  try {
+    const place = addSavedPlace(req.body || {});
+    res.json({ ok: true, place });
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+app.delete('/api/places/:id', (req, res) => {
+  deleteSavedPlace(req.params.id);
+  res.json({ ok: true });
 });
 
 // Sample data controls for instant demo/testing

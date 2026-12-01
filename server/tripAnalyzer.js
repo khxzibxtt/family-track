@@ -34,7 +34,20 @@ function downsamplePoints(points, maxPoints = 900) {
   return sampled;
 }
 
-function analyzeDay(points) {
+function findMatchedPlace(lat, lng, savedPlaces) {
+  let best = null;
+  let bestDist = Infinity;
+  for (const p of savedPlaces || []) {
+    const d = haversineMeters(lat, lng, p.lat, p.lng);
+    if (d <= (p.radius_m || 120) && d < bestDist) {
+      best = p;
+      bestDist = d;
+    }
+  }
+  return best;
+}
+
+function analyzeDay(points, savedPlaces = []) {
   if (!points || points.length === 0) {
     return {
       summary: {
@@ -49,12 +62,15 @@ function analyzeDay(points) {
       stops: [],
       trips: [],
       diagram: [],
+      placeBreakdown: [],
+      fullTrail: [],
+      currentStay: null,
       replayPoints: [],
     };
   }
 
-  const STOP_RADIUS_M = 55;
-  const MIN_STOP_SECONDS = 90;
+  const STOP_RADIUS_M = 60;
+  const MIN_STOP_SECONDS = 60;
 
   // Segment points into candidate stationary clusters vs moving runs
   const segments = [];
@@ -122,8 +138,9 @@ function analyzeDay(points) {
     if (node.type === 'stop') {
       const avgLat = pts.reduce((s, p) => s + p.lat, 0) / pts.length;
       const avgLng = pts.reduce((s, p) => s + p.lng, 0) / pts.length;
+      const matched = findMatchedPlace(avgLat, avgLng, savedPlaces);
       const named = pts.find((p) => p.address && p.address.trim().length > 0);
-      const label = named ? named.address : `Stop ${stops.length + 1}`;
+      const label = matched ? matched.name : (named ? named.address : `Place ${stops.length + 1}`);
       const batteryStart = pts[0].battery;
       const batteryEnd = pts[pts.length - 1].battery;
 
@@ -219,6 +236,12 @@ function analyzeDay(points) {
       percent: Math.round((p.minutes / totalStopMin) * 100),
     }));
 
+  const fullTrail = downsamplePoints(points, 1500).map((p) => [p.lat, p.lng]);
+  const lastNode = diagram[diagram.length - 1];
+  const currentStay = lastNode && lastNode.kind === 'stop'
+    ? { label: lastNode.label, minutes: lastNode.durationMinutes, since: lastNode.arrivedAt }
+    : null;
+
   return {
     summary: {
       totalDistanceKm: Number((totalDistanceM / 1000).toFixed(2)),
@@ -233,6 +256,8 @@ function analyzeDay(points) {
     trips,
     diagram,
     placeBreakdown,
+    fullTrail,
+    currentStay,
     replayPoints,
   };
 }

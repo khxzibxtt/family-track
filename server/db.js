@@ -49,6 +49,15 @@ db.exec(`
     address TEXT NOT NULL,
     created_at TEXT NOT NULL
   );
+
+  CREATE TABLE IF NOT EXISTS saved_places (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL,
+    lat REAL NOT NULL,
+    lng REAL NOT NULL,
+    radius_m INTEGER NOT NULL DEFAULT 120,
+    created_at TEXT NOT NULL
+  );
 `);
 
 const DEFAULT_MEMBERS = [
@@ -204,6 +213,50 @@ function hasAnyLocations() {
   return row && row.cnt > 0;
 }
 
+function haversineM(lat1, lon1, lat2, lon2) {
+  const R = 6371000;
+  const toRad = (d) => (d * Math.PI) / 180;
+  const dLat = toRad(lat2 - lat1);
+  const dLon = toRad(lon2 - lon1);
+  const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+function getSavedPlaces() {
+  return db.prepare(`SELECT * FROM saved_places ORDER BY name ASC, id ASC`).all();
+}
+
+function addSavedPlace({ name, lat, lng, radius_m = 120 }) {
+  const cleanName = String(name || '').trim();
+  if (!cleanName || !Number.isFinite(Number(lat)) || !Number.isFinite(Number(lng))) {
+    throw new Error('Valid name, lat, and lng required');
+  }
+  const radius = Math.max(30, Math.min(2000, Number(radius_m) || 120));
+  const res = db.prepare(`
+    INSERT INTO saved_places (name, lat, lng, radius_m, created_at)
+    VALUES (?, ?, ?, ?, ?)
+  `).run(cleanName, Number(lat), Number(lng), radius, new Date().toISOString());
+  return db.prepare(`SELECT * FROM saved_places WHERE id = ?`).get(res.lastInsertRowid);
+}
+
+function deleteSavedPlace(id) {
+  db.prepare(`DELETE FROM saved_places WHERE id = ?`).run(Number(id));
+}
+
+function matchSavedPlace(lat, lng, places = null) {
+  const list = places || getSavedPlaces();
+  let best = null;
+  let bestDist = Infinity;
+  for (const p of list) {
+    const d = haversineM(lat, lng, p.lat, p.lng);
+    if (d <= (p.radius_m || 120) && d < bestDist) {
+      best = p;
+      bestDist = d;
+    }
+  }
+  return best;
+}
+
 module.exports = {
   db,
   toDateKey,
@@ -216,4 +269,8 @@ module.exports = {
   setCachedGeocode,
   clearSampleData,
   hasAnyLocations,
+  getSavedPlaces,
+  addSavedPlace,
+  deleteSavedPlace,
+  matchSavedPlace,
 };

@@ -10,12 +10,15 @@
     today: new Date().toISOString().slice(0, 10),
     selectedDate: new Date().toISOString().slice(0, 10),
     historyData: null,
+    savedPlaces: [],
+    pickingPlaceOnMap: false,
     ws: null,
     map: null,
     tileLayer: null,
     isSatellite: false,
     liveMarkers: new Map(),
     historyLayerGroup: null,
+    placesLayerGroup: null,
     replayMarker: null,
     replayPlaying: false,
     replayIndex: 0,
@@ -24,8 +27,6 @@
     browserShareWatchId: null,
     browserShareTimer: null,
     latestBrowserPos: null,
-    simTimer: null,
-    simStep: 0,
   };
 
   document.getElementById('btn-replay-toggle').innerHTML = window.ICONS.play;
@@ -43,6 +44,7 @@
   } else {
     document.getElementById('brand-title').textContent = 'FamilyTrack · S26 & Dad';
     document.getElementById('dad-share-card').style.display = 'none';
+    document.getElementById('saved-places-card').style.display = 'block';
   }
 
   function isMemberVisible(memberId) {
@@ -77,6 +79,10 @@
     const kmh = Math.round((m.last_speed || 0) * 3.6);
     if (kmh >= 20) return `Driving · ${kmh} km/h`;
     if (kmh >= 3) return `Moving · ${kmh} km/h`;
+    if (m.id === state.selectedMemberId && state.historyData && state.historyData.currentStay) {
+      const stay = state.historyData.currentStay;
+      return `At ${stay.label} · ${formatDuration(stay.minutes)}`;
+    }
     return 'Stationary';
   }
 
@@ -138,6 +144,18 @@
     }).addTo(state.map);
 
     state.historyLayerGroup = L.layerGroup().addTo(state.map);
+    state.placesLayerGroup = L.layerGroup().addTo(state.map);
+
+    state.map.on('click', async (ev) => {
+      if (!state.pickingPlaceOnMap) return;
+      state.pickingPlaceOnMap = false;
+      document.getElementById('pick-hint').style.display = 'none';
+      document.getElementById('btn-pick-map').textContent = 'Pick on Map';
+      const nameInput = document.getElementById('input-place-name');
+      const name = (nameInput.value || '').trim() || 'Custom Place';
+      await savePlaceCoords(name, ev.latlng.lat, ev.latlng.lng);
+      nameInput.value = '';
+    });
 
     for (const m of state.members.values()) {
       if (isMemberVisible(m.id)) updateLiveMarker(m);
@@ -361,6 +379,13 @@
 
     const allPts = [];
 
+    // Always draw the full continuous breadcrumb line from start of day to now
+    if (Array.isArray(data.fullTrail) && data.fullTrail.length >= 2) {
+      data.fullTrail.forEach((pt) => allPts.push(pt));
+      L.polyline(data.fullTrail, { color: '#FFFFFF', weight: 8, opacity: 0.85, lineJoin: 'round' }).addTo(state.historyLayerGroup);
+      L.polyline(data.fullTrail, { color: '#2563EB', weight: 4.5, opacity: 0.95, lineJoin: 'round' }).addTo(state.historyLayerGroup);
+    }
+
     for (const trip of data.trips || []) {
       if (!trip.path || trip.path.length < 2) continue;
       const color = trip.mode === 'Walking' ? '#059669' : trip.mode === 'Cycling' ? '#D97706' : '#2563EB';
@@ -559,6 +584,108 @@
     }, 1000);
   });
 
+  // Saved Places (Home, Garage, Tuition, Bus Stop, etc.)
+  async function loadSavedPlaces() {
+    const res = await fetch('/api/places');
+    const data = await res.json();
+    state.savedPlaces = data.places || [];
+    renderSavedPlaces();
+    drawSavedPlacesOnMap();
+  }
+
+  async function savePlaceCoords(name, lat, lng) {
+    await fetch('/api/places', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name, lat, lng, radius_m: 120 }),
+    });
+    await loadSavedPlaces();
+    await loadHistory(historyMemberSelect.value, state.selectedDate);
+  }
+
+  function drawSavedPlacesOnMap() {
+    if (!state.placesLayerGroup) return;
+    state.placesLayerGroup.clearLayers();
+    for (const p of state.savedPlaces) {
+      L.circle([p.lat, p.lng], {
+        radius: p.radius_m || 120,
+        color: '#7C3AED',
+        weight: 1.5,
+        dashArray: '4 4',
+        fillColor: '#7C3AED',
+        fillOpacity: 0.08,
+      }).addTo(state.placesLayerGroup);
+
+      const icon = L.divIcon({
+        className: '',
+        html: `<div style="background:#7C3AED;color:#fff;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,0.2);">${p.name}</div>`,
+        iconSize: [80, 22],
+        iconAnchor: [40, 11],
+      });
+      L.marker([p.lat, p.lng], { icon }).addTo(state.placesLayerGroup);
+    }
+  }
+
+  function renderSavedPlaces() {
+    const listEl = document.getElementById('saved-places-list');
+    if (!listEl) return;
+    listEl.innerHTML = '';
+    if (state.savedPlaces.length === 0) {
+      listEl.innerHTML = '<div class="hint-text">No saved places yet. Tap a preset above and Save Here or Pick on Map.</div>';
+      return;
+    }
+    for (const p of state.savedPlaces) {
+      const row = document.createElement('div');
+      row.style.cssText = 'display:flex;align-items:center;justify-content:space-between;padding:8px 12px;background:#F8FAFC;border:1px solid rgba(15,23,42,0.08);border-radius:12px;';
+      row.innerHTML = `
+        <span style="font-size:13px;font-weight:700;cursor:pointer;">${p.name}</span>
+        <button class="btn-secondary" style="min-height:34px;padding:0 10px;font-size:12px;">Remove</button>
+      `;
+      row.querySelector('span').addEventListener('click', () => {
+        if (state.map) state.map.setView([p.lat, p.lng], 16, { animate: true });
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+      row.querySelector('button').addEventListener('click', async () => {
+        await fetch(`/api/places/${p.id}`, { method: 'DELETE' });
+        await loadSavedPlaces();
+        await loadHistory(historyMemberSelect.value, state.selectedDate);
+      });
+      listEl.appendChild(row);
+    }
+  }
+
+  document.querySelectorAll('.place-preset').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      document.getElementById('input-place-name').value = btn.dataset.name;
+    });
+  });
+
+  document.getElementById('btn-save-here').addEventListener('click', async () => {
+    const s26 = state.members.get('s26');
+    if (!s26 || typeof s26.last_lat !== 'number') {
+      alert('Waiting for your S26 live location first.');
+      return;
+    }
+    const nameInput = document.getElementById('input-place-name');
+    const name = (nameInput.value || '').trim() || 'Home';
+    await savePlaceCoords(name, s26.last_lat, s26.last_lng);
+    nameInput.value = '';
+  });
+
+  document.getElementById('btn-pick-map').addEventListener('click', (e) => {
+    state.pickingPlaceOnMap = !state.pickingPlaceOnMap;
+    document.getElementById('pick-hint').style.display = state.pickingPlaceOnMap ? 'block' : 'none';
+    e.target.textContent = state.pickingPlaceOnMap ? 'Cancel Pick' : 'Pick on Map';
+    if (state.pickingPlaceOnMap) window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+
+  // Auto-refresh today's trail every 10 seconds so the line grows live
+  setInterval(() => {
+    if (state.selectedDate === state.today && !state.replayPlaying) {
+      loadHistory(historyMemberSelect.value, state.selectedDate);
+    }
+  }, 10000);
+
   async function boot() {
     const cfg = await fetch('/api/config').then((r) => r.json());
     state.today = cfg.today;
@@ -566,6 +693,7 @@
     dateInput.value = cfg.today;
     initMap();
     connectWebSocket();
+    await loadSavedPlaces();
     await loadAvailableDates(historyMemberSelect.value);
     await loadHistory(historyMemberSelect.value, state.selectedDate);
   }
